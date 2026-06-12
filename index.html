@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Вышивальный пазл — черновик</title>
+  <style>
+    :root {
+      --bg: #f7efe4;
+      --card: #fffaf2;
+      --ink: #4f3b32;
+      --muted: #8a6f62;
+      --accent: #b66b7a;
+      --accent-dark: #8d4659;
+      --mint: #a8d8c2;
+      --cream: #fff6e8;
+      --line: #ead7c5;
+      --shadow: 0 14px 35px rgba(90, 61, 44, .15);
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 15%, rgba(255, 255, 255, .8) 0 95px, transparent 96px),
+        radial-gradient(circle at 85% 20%, rgba(168, 216, 194, .45) 0 110px, transparent 111px),
+        linear-gradient(135deg, #f9efe2, #f2dfcf 55%, #ead4c4);
+      padding: 18px;
+    }
+
+    .app {
+      width: min(920px, 100%);
+      margin: 0 auto;
+    }
+
+    .hero {
+      background: rgba(255, 250, 242, .84);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,.65);
+      border-radius: 28px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(26px, 5vw, 42px);
+      line-height: 1;
+      letter-spacing: -.04em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    .status {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0 0;
+    }
+
+    .status-card {
+      background: #fff7ed;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 12px;
+      min-height: 74px;
+    }
+
+    .status-card b {
+      display: block;
+      font-size: 22px;
+      line-height: 1.05;
+    }
+
+    .status-card span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 270px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255, 250, 242, .9);
+      border: 1px solid rgba(255,255,255,.7);
+      border-radius: 28px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 10px;
+      aspect-ratio: 1 / 1;
+      width: 100%;
+    }
+
+    .tile {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,.8);
+      box-shadow: 0 8px 20px rgba(75, 48, 36, .12);
+      background: #fff5e8;
+      min-width: 0;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .tile.closed {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.55), transparent 45%),
+        repeating-linear-gradient(45deg, rgba(182, 107, 122, .08) 0 8px, rgba(168, 216, 194, .14) 8px 16px),
+        #fff4e5;
+    }
+
+    .tile.opened {
+      background-image: var(--puzzle-image);
+      background-size: 300% 300%;
+      background-repeat: no-repeat;
+      cursor: default;
+    }
+
+    .tile.sortable {
+      cursor: grab;
+    }
+
+    .tile.sortable:active {
+      cursor: grabbing;
+    }
+
+    .tile.drag-over {
+      outline: 4px solid rgba(182, 107, 122, .35);
+      outline-offset: -4px;
+    }
+
+    .tile-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.75);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: var(--accent-dark);
+      font-size: 14px;
+    }
+
+    .task {
+      margin-top: auto;
+    }
+
+    .task strong {
+      display: block;
+      font-size: clamp(14px, 2.7vw, 18px);
+      line-height: 1.1;
+    }
+
+    .task small {
+      display: block;
+      color: var(--muted);
+      margin-top: 4px;
+      font-size: 12px;
+      line-height: 1.15;
+    }
+
+    .open-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 14px;
+      padding: 10px 8px;
+      margin-top: 8px;
+      font-weight: 800;
+      color: white;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      box-shadow: 0 8px 18px rgba(141, 70, 89, .25);
+      cursor: pointer;
+    }
+
+    .open-btn:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .side h2 {
+      margin: 0 0 10px;
+      font-size: 18px;
+    }
+
+    .note {
+      background: #fff7ed;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 12px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.4;
+      margin-bottom: 10px;
+    }
+
+    .big-message {
+      background: linear-gradient(135deg, rgba(168,216,194,.42), rgba(255,246,232,.9));
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 14px;
+      margin-top: 12px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .controls {
+      display: grid;
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .ghost-btn,
+    .danger-btn,
+    .primary-btn {
+      border: 0;
+      border-radius: 16px;
+      padding: 12px 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .primary-btn {
+      color: white;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    }
+
+    .ghost-btn {
+      background: #fff7ed;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+
+    .danger-btn {
+      background: #f8e4e1;
+      color: #8d4659;
+      border: 1px solid #efc5c0;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .mini {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      width: min(440px, calc(100% - 28px));
+      background: rgba(79, 59, 50, .94);
+      color: white;
+      border-radius: 18px;
+      padding: 13px 15px;
+      box-shadow: 0 10px 28px rgba(0,0,0,.25);
+      font-weight: 650;
+      line-height: 1.35;
+      opacity: 0;
+      pointer-events: none;
+      transition: .25s ease;
+      z-index: 10;
+    }
+
+    .toast.show {
+      opacity: 1;
+      bottom: 26px;
+    }
+
+    .win {
+      animation: pop .5s ease;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(.96); }
+      70% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    @media (max-width: 760px) {
+      body {
+        padding: 10px;
+      }
+
+      .hero,
+      .panel {
+        border-radius: 22px;
+        padding: 13px;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .status {
+        grid-template-columns: 1fr;
+      }
+
+      .board {
+        gap: 7px;
+      }
+
+      .tile {
+        border-radius: 14px;
+      }
+
+      .tile.closed {
+        padding: 7px;
+      }
+
+      .open-btn {
+        padding: 8px 6px;
+        font-size: 12px;
+        border-radius: 11px;
+      }
+
+      .tile-num {
+        width: 23px;
+        height: 23px;
+        font-size: 12px;
+      }
+
+      .task small {
+        font-size: 10.5px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <section class="hero">
+      <h1>🧩 Вышивальный пазл</h1>
+      <p class="subtitle">
+        Черновая версия: открой 9 осколков по одному. После каждого открытия включается пауза.
+        Осколки открываются на своих местах, но фрагменты картинки внутри них перемешаны. Когда все 9 открыты — можно двигать квадратики и собирать картинку.
+      </p>
+
+      <div class="status">
+        <div class="status-card">
+          <b id="openedCount">0/9</b>
+          <span>открыто осколков</span>
+        </div>
+        <div class="status-card">
+          <b id="timerText">можно</b>
+          <span>следующее открытие</span>
+        </div>
+        <div class="status-card">
+          <b id="modeText">открытие</b>
+          <span>режим игры</span>
+        </div>
+      </div>
+    </section>
+
+    <main class="layout">
+      <section class="panel">
+        <div id="board" class="board" aria-label="Поле пазла"></div>
+        <div id="gameMessage" class="big-message hidden"></div>
+      </section>
+
+      <aside class="panel side">
+        <h2>Как играть</h2>
+        <div class="note">
+          1. Выбери закрытый осколок.<br>
+          2. Вышей указанное количество крестиков.<br>
+          3. Нажми “открыть”.<br>
+          4. Следующий осколок откроется только после паузы.<br>
+          5. После 9 осколков собери картинку.
+        </div>
+
+        <div class="note">
+          <b>Важно:</b> прогресс хранится только в этом браузере. Если открыть игру с другого телефона
+          или очистить историю, прогресс может сброситься.
+        </div>
+
+        <div class="controls">
+          <button id="checkBtn" class="primary-btn hidden">Проверить сборку</button>
+          <button id="shuffleBtn" class="ghost-btn hidden">Перемешать открытые</button>
+          <button id="resetBtn" class="danger-btn">Сбросить прогресс</button>
+        </div>
+
+        <p class="mini">
+          Для реальной игры сейчас стоит пауза 30 минут. Для теста можно в коде заменить
+          <b>COOLDOWN_MINUTES = 30</b> на <b>COOLDOWN_MINUTES = 0.2</b>.
+        </p>
+      </aside>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // ===== НАСТРОЙКИ ИГРЫ =====
+  // Реальная пауза между открытиями:
+  const COOLDOWN_MINUTES = 0.1;
+
+  // Задания можно менять здесь:
+  const tasks = [
+    { label: "Осколок А", crosses: 500 },
+    { label: "Осколок Б", crosses: 600 },
+    { label: "Осколок В", crosses: 700 },
+    { label: "Осколок Г", crosses: 800 },
+    { label: "Осколок Д", crosses: 900 },
+    { label: "Осколок Е", crosses: 1000 },
+    { label: "Осколок Ж", crosses: 600 },
+    { label: "Осколок З", crosses: 700 },
+    { label: "Осколок И", crosses: 800 }
+  ];
+
+  // Какая часть картинки лежит под каждой закрытой ячейкой.
+  // Например: в центральной ячейке 4 лежит кусочек 7, а не центральный кусочек 4.
+  // Ячейки считаются с 0 до 8:
+  // 0 1 2
+  // 3 4 5
+  // 6 7 8
+  const hiddenPiecesByCell = [6, 2, 4, 8, 7, 1, 5, 0, 3];
+
+  // Картинка-плейсхолдер. Потом заменим на твою финальную картинку.
+  // Она специально встроена прямо в HTML, чтобы файл работал без интернета.
+  const puzzleSvg = `
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900">
+    <defs>
+      <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+        <stop offset="0" stop-color="#fff3df"/>
+        <stop offset="0.55" stop-color="#f1d6c4"/>
+        <stop offset="1" stop-color="#a8d8c2"/>
+      </linearGradient>
+      <filter id="soft">
+        <feGaussianBlur stdDeviation="1.2"/>
+      </filter>
+      <pattern id="stitch" width="28" height="28" patternUnits="userSpaceOnUse">
+        <path d="M5 5 L23 23 M23 5 L5 23" stroke="#ffffff" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"/>
+      </pattern>
+    </defs>
+
+    <rect width="900" height="900" fill="url(#bg)"/>
+    <rect width="900" height="900" fill="url(#stitch)" opacity=".55"/>
+
+    <circle cx="710" cy="175" r="72" fill="#ffe4a5" opacity=".9"/>
+    <circle cx="720" cy="180" r="90" fill="#ffe4a5" opacity=".18"/>
+
+    <path d="M0 690 C130 625 210 650 310 690 C435 740 560 715 675 675 C775 640 835 650 900 688 L900 900 L0 900 Z" fill="#8fcbb2"/>
+    <path d="M0 745 C155 705 270 735 370 760 C505 790 665 735 900 760 L900 900 L0 900 Z" fill="#76b79c"/>
+
+    <g transform="translate(245 325)">
+      <path d="M25 250 L205 95 L385 250 Z" fill="#9b5264"/>
+      <path d="M70 240 L70 470 L340 470 L340 240 Z" fill="#fff7e6"/>
+      <path d="M205 95 L405 252 L374 278 L205 138 L37 278 L5 252 Z" fill="#743a4b"/>
+      <rect x="120" y="310" width="70" height="160" rx="12" fill="#b76e63"/>
+      <circle cx="175" cy="392" r="5" fill="#fff3c8"/>
+      <rect x="230" y="305" width="75" height="72" rx="12" fill="#a8d8c2"/>
+      <path d="M267 305 L267 377 M230 341 L305 341" stroke="#fffaf0" stroke-width="8"/>
+      <rect x="96" y="240" width="70" height="55" rx="10" fill="#a8d8c2"/>
+      <path d="M131 240 L131 295 M96 268 L166 268" stroke="#fffaf0" stroke-width="7"/>
+      <path d="M55 470 L360 470" stroke="#7a4e43" stroke-width="18" stroke-linecap="round"/>
+    </g>
+
+    <g opacity=".95">
+      <path d="M170 695 C190 650 235 660 225 705 C212 755 150 750 170 695Z" fill="#b66b7a"/>
+      <path d="M120 730 C138 682 186 698 172 742 C155 792 96 779 120 730Z" fill="#d98e9b"/>
+      <circle cx="171" cy="721" r="22" fill="#ffe4a5"/>
+
+      <path d="M670 720 C685 675 732 685 724 728 C714 782 650 778 670 720Z" fill="#d98e9b"/>
+      <path d="M732 690 C754 646 802 670 778 715 C752 766 708 738 732 690Z" fill="#b66b7a"/>
+      <circle cx="721" cy="717" r="23" fill="#ffe4a5"/>
+
+      <path d="M465 735 C485 687 535 707 520 755 C503 805 443 790 465 735Z" fill="#b66b7a"/>
+      <path d="M405 722 C425 680 472 694 458 737 C443 782 384 768 405 722Z" fill="#d98e9b"/>
+      <circle cx="462" cy="742" r="24" fill="#ffe4a5"/>
+    </g>
+
+    <g opacity=".8" fill="none" stroke="#6b8f78" stroke-width="10" stroke-linecap="round">
+      <path d="M185 710 C190 760 170 805 150 840"/>
+      <path d="M720 715 C720 770 755 805 780 840"/>
+      <path d="M465 740 C475 795 455 820 425 850"/>
+    </g>
+
+    <g fill="#ffffff" opacity=".72" filter="url(#soft)">
+      <ellipse cx="130" cy="210" rx="75" ry="28"/>
+      <ellipse cx="190" cy="205" rx="55" ry="24"/>
+      <ellipse cx="785" cy="330" rx="78" ry="28"/>
+      <ellipse cx="720" cy="325" rx="48" ry="20"/>
+    </g>
+  </svg>`;
+
+  const PUZZLE_IMAGE = `url("data:image/svg+xml;charset=UTF-8,${encodeURIComponent(puzzleSvg)}")`;
+  const STORAGE_KEY = "embroideryPuzzleDraft_v3_mixedPieces";
+
+  const initialState = {
+    opened: [],
+    // positions[cell] = номер кусочка картинки в этой ячейке.
+    // null значит ячейка ещё закрыта.
+    positions: [null, null, null, null, null, null, null, null, null],
+    nextUnlockAt: 0,
+    solved: false
+  };
+
+  let state = loadState();
+  let draggedIndex = null;
+  let timerInterval = null;
+
+  const board = document.getElementById("board");
+  const openedCountEl = document.getElementById("openedCount");
+  const timerTextEl = document.getElementById("timerText");
+  const modeTextEl = document.getElementById("modeText");
+  const gameMessageEl = document.getElementById("gameMessage");
+  const checkBtn = document.getElementById("checkBtn");
+  const shuffleBtn = document.getElementById("shuffleBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const toast = document.getElementById("toast");
+
+  function loadState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (!saved) return structuredClone(initialState);
+      const fixedPositions = Array.isArray(saved.positions) && saved.positions.length === 9
+        ? saved.positions
+        : [null, null, null, null, null, null, null, null, null];
+
+      return {
+        ...structuredClone(initialState),
+        ...saved,
+        opened: Array.isArray(saved.opened) ? saved.opened : [],
+        positions: fixedPositions
+      };
+    } catch {
+      return structuredClone(initialState);
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function canUnlock() {
+    return Date.now() >= state.nextUnlockAt;
+  }
+
+  function getRemainingMs() {
+    return Math.max(0, state.nextUnlockAt - Date.now());
+  }
+
+  function formatTime(ms) {
+    const totalSeconds = Math.ceil(ms / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    if (minutes <= 0) return `${seconds} сек`;
+    return `${minutes}:${String(seconds).padStart(2, "0")}`;
+  }
+
+  function shuffleArray(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function unlockPiece(pieceIndex) {
+    if (state.opened.includes(pieceIndex)) return;
+
+    if (!canUnlock()) {
+      showToast(`Следующий осколок можно открыть через ${formatTime(getRemainingMs())}.`);
+      return;
+    }
+
+    const confirmed = confirm(
+      `Ты точно вышила задание "${tasks[pieceIndex].label}"?
+
+После открытия следующая попытка будет доступна только через ${COOLDOWN_MINUTES} минут.`
+    );
+
+    if (!confirmed) return;
+
+    state.opened.push(pieceIndex);
+
+    // Ячейка открывается на своём месте, но внутри неё лежит заранее перемешанный фрагмент картинки.
+    state.positions[pieceIndex] = hiddenPiecesByCell[pieceIndex];
+
+    if (state.opened.length < tasks.length) {
+      state.nextUnlockAt = Date.now() + COOLDOWN_MINUTES * 60 * 1000;
+      showToast("✨ Осколок открыт! Следующий можно будет открыть после паузы.");
+    } else {
+      state.nextUnlockAt = 0;
+      showToast("🎉 Все осколки открыты! Теперь можно собирать картинку.");
+    }
+
+    saveState();
+    render();
+  }
+
+  function render() {
+    document.documentElement.style.setProperty("--puzzle-image", PUZZLE_IMAGE);
+    board.innerHTML = "";
+
+    const allOpened = state.opened.length === tasks.length;
+
+    for (let cell = 0; cell < 9; cell++) {
+      const tile = document.createElement("div");
+      const pieceIndex = state.positions[cell];
+
+      if (pieceIndex !== null && pieceIndex !== undefined) {
+        tile.className = "tile opened" + (allOpened && !state.solved ? " sortable" : "");
+        tile.dataset.cell = String(cell);
+        tile.dataset.piece = String(pieceIndex);
+
+        const col = pieceIndex % 3;
+        const row = Math.floor(pieceIndex / 3);
+        tile.style.backgroundPosition = `${col * 50}% ${row * 50}%`;
+
+        if (allOpened && !state.solved) {
+          tile.draggable = true;
+          tile.addEventListener("dragstart", handleDragStart);
+          tile.addEventListener("dragover", handleDragOver);
+          tile.addEventListener("dragleave", handleDragLeave);
+          tile.addEventListener("drop", handleDrop);
+
+          tile.addEventListener("click", () => {
+            // На телефоне можно менять местами два кусочка кликом.
+            handleTapSwap(cell);
+          });
+        }
+      } else {
+        const closedIndex = cell;
+        tile.className = "tile closed";
+        tile.innerHTML = `
+          <div class="tile-num">${closedIndex + 1}</div>
+          <div class="task">
+            <strong>${tasks[closedIndex].label}</strong>
+            <small>Вышить ${tasks[closedIndex].crosses} крестиков</small>
+            <button class="open-btn" ${canUnlock() ? "" : "disabled"}>Открыть</button>
+          </div>
+        `;
+        tile.querySelector(".open-btn").addEventListener("click", () => unlockPiece(closedIndex));
+      }
+
+      board.appendChild(tile);
+    }
+
+    openedCountEl.textContent = `${state.opened.length}/9`;
+
+    if (state.solved) {
+      modeTextEl.textContent = "собрано";
+      showMessage("Готово! Картинка собрана ✨ Можно делать финальный скрин/отчёт.");
+      checkBtn.classList.add("hidden");
+      shuffleBtn.classList.add("hidden");
+    } else if (allOpened) {
+      modeTextEl.textContent = "сборка";
+      showMessage("Все осколки открыты. Теперь можно перетаскивать квадратики, чтобы собрать картинку.");
+      checkBtn.classList.remove("hidden");
+      shuffleBtn.classList.remove("hidden");
+    } else {
+      modeTextEl.textContent = "открытие";
+      hideMessage();
+      checkBtn.classList.add("hidden");
+      shuffleBtn.classList.add("hidden");
+    }
+
+    updateTimerText();
+  }
+
+  function handleDragStart(e) {
+    draggedIndex = Number(e.currentTarget.dataset.cell);
+  }
+
+  function handleDragOver(e) {
+    e.preventDefault();
+    e.currentTarget.classList.add("drag-over");
+  }
+
+  function handleDragLeave(e) {
+    e.currentTarget.classList.remove("drag-over");
+  }
+
+  function handleDrop(e) {
+    e.preventDefault();
+    e.currentTarget.classList.remove("drag-over");
+
+    const targetIndex = Number(e.currentTarget.dataset.cell);
+    swapPositions(draggedIndex, targetIndex);
+    draggedIndex = null;
+  }
+
+  let tappedCell = null;
+
+  function handleTapSwap(cell) {
+    if (tappedCell === null) {
+      tappedCell = cell;
+      showToast("Выбран кусочек. Нажми на второй, чтобы поменять местами.");
+      return;
+    }
+
+    if (tappedCell === cell) {
+      tappedCell = null;
+      return;
+    }
+
+    swapPositions(tappedCell, cell);
+    tappedCell = null;
+  }
+
+  function swapPositions(a, b) {
+    if (a === null || b === null || a === b) return;
+    [state.positions[a], state.positions[b]] = [state.positions[b], state.positions[a]];
+    saveState();
+    render();
+  }
+
+  function checkSolution() {
+    const correct = state.positions.every((pieceIndex, cellIndex) => pieceIndex === cellIndex);
+
+    if (correct) {
+      state.solved = true;
+      saveState();
+      render();
+      board.classList.add("win");
+      setTimeout(() => board.classList.remove("win"), 600);
+      showToast("🎉 Ура! Пазл собран правильно.");
+    } else {
+      showToast("Пока не совпало. Попробуй поменять кусочки местами.");
+    }
+  }
+
+  function shuffleOpened() {
+    if (state.opened.length !== tasks.length || state.solved) return;
+    state.positions = shuffleArray(state.positions);
+    state.solved = false;
+    saveState();
+    render();
+    showToast("Осколки перемешаны.");
+  }
+
+  function resetGame() {
+    const confirmed = confirm("Точно сбросить прогресс? Все открытые осколки закроются.");
+    if (!confirmed) return;
+    state = structuredClone(initialState);
+    saveState();
+    render();
+    showToast("Прогресс сброшен.");
+  }
+
+  function showMessage(text) {
+    gameMessageEl.textContent = text;
+    gameMessageEl.classList.remove("hidden");
+  }
+
+  function hideMessage() {
+    gameMessageEl.classList.add("hidden");
+  }
+
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add("show");
+    clearTimeout(showToast.timeoutId);
+    showToast.timeoutId = setTimeout(() => {
+      toast.classList.remove("show");
+    }, 3200);
+  }
+
+  function updateTimerText() {
+    if (state.solved) {
+      timerTextEl.textContent = "готово";
+      return;
+    }
+
+    if (state.opened.length === tasks.length) {
+      timerTextEl.textContent = "собирай";
+      return;
+    }
+
+    const remaining = getRemainingMs();
+    if (remaining <= 0) {
+      timerTextEl.textContent = "можно";
+    } else {
+      timerTextEl.textContent = formatTime(remaining);
+    }
+
+    // Обновляем disabled у кнопок без полного ререндера каждую секунду.
+    document.querySelectorAll(".open-btn").forEach(btn => {
+      btn.disabled = remaining > 0;
+    });
+  }
+
+  checkBtn.addEventListener("click", checkSolution);
+  shuffleBtn.addEventListener("click", shuffleOpened);
+  resetBtn.addEventListener("click", resetGame);
+
+  render();
+
+  timerInterval = setInterval(updateTimerText, 1000);
+</script>
+</body>
+</html>
